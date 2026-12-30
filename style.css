@@ -105,6 +105,7 @@ h1{line-height:0}
 .profile figure img,.archive img{aspect-ratio:4/5;object-fit:contain}
 figcaption{font-size:14px;font-weight:700;margin-top:10px}
 h2{font-size:clamp(46px,6.6vw,118px);line-height:1.12;font-weight:900;letter-spacing:-.07em}
+.profile h2{font-size:clamp(46px,6vw,108px);white-space:nowrap}
 .profile h2 span{color:var(--red)}
 .profile p,.stories p,.archive p,#contact p,.records p{font-size:clamp(17px,1.38vw,23px);line-height:1.95;letter-spacing:.025em;margin:1.4em 0;text-wrap:pretty}
 .textlink{display:inline-block;border-bottom:2px solid;font-weight:800;padding-bottom:4px}
@@ -194,6 +195,7 @@ h1{width:min(76vw,385px);margin:auto}
 .reel{--frame-height:clamp(132px,38vw,220px)}
 .wrap,#tour{padding:62px 6%}.anchor{margin-bottom:42px;font-size:16px}.anchor i{font-size:13px}
 .profile,.archive{display:flex;flex-direction:column;gap:44px;align-items:stretch}
+.profile h2{font-size:min(12.6vw,64px)}
 .profile figure{width:85%}.profile article{margin-top:12px}
 .stats{margin-top:45px}.stats dt{font-size:13px}.stats div{gap:6px}.stats dd{font-size:12vw}
 .worknav{padding:17px 5%}.worknav nav{font-size:15px;gap:4vw}
@@ -228,7 +230,8 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 .scenes{display:flow-root}
 #avatar svg{width:87px;transform:translate(-16px,-12px)}
 #map .sprite{height:43px;width:43px}
-#tour{background:var(--paper)}
+#tour{background:var(--paper);padding-bottom:0}
+#credits{padding-top:clamp(40px,4vw,72px)}
 #tour h2:after{content:"！";color:var(--red);display:inline-block;transform:rotate(10deg)}
 #tour .spread{align-items:center}
 #tour .bar{padding:24px 0}
@@ -245,7 +248,6 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 #list li.current{color:var(--red);font-weight:850}
 #play{padding:12px;width:145px;height:52px;white-space:nowrap;background:var(--red)}
 #tour .controls{display:flex;align-items:center;gap:24px}
-#tour footer{min-height:72px;align-content:start}
 @media(max-width:740px){
 #avatar svg{width:74px;transform:translate(-14px,-10px)}
 #tour .chart{margin:8px 0}
@@ -254,7 +256,7 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 #list{height:176px}
 #tour .controls{gap:10px}
 #tour .bar{padding:12px 0}
-#tour footer{min-height:106px;gap:4px}
+#tour footer{gap:4px}
 }
 
 .stats dd span{display:inline-block;text-align:right}
