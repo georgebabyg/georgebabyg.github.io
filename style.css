@@ -280,13 +280,16 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
   grid-area:1/1;min-height:0;min-width:0;grid-template-columns:46% 43%;
   padding-block:clamp(26px,5svh,80px);pointer-events:none
 }
-.showtime article[inert]{user-select:none}
-.showtime article[inert]>div{visibility:hidden;pointer-events:none}
+.showtime article[inert]{visibility:hidden;user-select:none}
+.showtime article:not([inert]) figure{animation:photo-entry .32s ease-out both}
+@keyframes photo-entry{from{translate:0 14px;scale:.97;opacity:.65}to{translate:0 0;scale:1;opacity:1}}
+.showtime article:nth-child(odd) figure{rotate:3deg}
+.showtime article:nth-child(even) figure{rotate:-3deg}
 .showtime article:not([inert])>div{animation:work-entry .27s ease-out both}
 @keyframes work-entry{from{transform:translateY(12px);opacity:.7}to{transform:translateY(0);opacity:1}}
 .showtime article:not([inert])>div{pointer-events:auto}
 .showtime article>div{position:relative;padding:1.4vw 1.8vw 1.4vw 2.2vw}
-.showtime figure{background:var(--paper);padding:clamp(6px,.7vw,12px);box-shadow:0 12px 23px #0003;will-change:transform}
+.showtime figure{background:var(--paper);padding:clamp(6px,.7vw,12px);box-shadow:0 12px 23px #0003}
 .showtime figcaption{margin:5px 0 0;padding:0 4px;font-size:clamp(12px,1.08vw,19px)}
 .showtime figure{width:min(94%,49svh)}
 .showtime p{margin:1em 0;line-height:1.8}

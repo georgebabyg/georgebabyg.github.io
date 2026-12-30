@@ -85,19 +85,14 @@
       marker.className='cue'
       marker.setAttribute('aria-hidden','true')
       section.removeAttribute('id')
-      section.style.zIndex=stories.length-i
       root.prepend(marker)
       return marker
     })
     root.classList.add('showtime')
     scene=-1
-    setScene(0)
     // Read the sticky stage's real position. Every position maps to one frame,
     // even after a reverse flick, a browser history jump or a ScrollTrigger refresh.
-    const prints=stories.map(article=>article.querySelector('figure'))
-    const clamp=value=>Math.min(1,Math.max(0,value))
-    const ease=t=>t*t*(3-2*t)
-    let distance,offset,frameId=0,needsMeasure=true,disposed=false,lastPosition=-1
+    let distance,offset,frameId=0,needsMeasure=true,disposed=false
     function paint(){
       frameId=0
       if(disposed)return
@@ -115,20 +110,11 @@
           marker.style.top=distance*i+'px'
           marker.style.scrollMarginTop=(offset-14)+'px'
         })
-        lastPosition=-1
       }
       const position=Math.max(0,Math.min(stories.length-1,(offset-root.getBoundingClientRect().top)/distance))
-      if(lastPosition===position)return
-      lastPosition=position
       const active=Math.round(position)
-      prints.forEach((photo,i)=>{
-        const sign=i%2?-1:1
-        const enter=ease(clamp((i-position-.19)/.59))
-        const leave=ease(clamp((position-i-.22)/.56))
-        const tilt=3*sign+sign*2*enter-12*leave
-        photo.style.transform='translate('+(-145*leave)+'%,'+(9*leave)+'%) rotate('+tilt+'deg) scale('+(1-.04*enter)+')'
-        stories[i].inert=active!==i
-      })
+      if(active===scene)return
+      stories.forEach((story,i)=>{story.inert=i!==active})
       setScene(active)
     }
     function requestPaint(){
@@ -159,13 +145,11 @@
       window.removeEventListener('resize',resize)
       window.removeEventListener('pageshow',resize)
       ScrollTrigger.removeEventListener('refresh',resize)
-      prints.forEach(photo=>photo.style.removeProperty('transform'))
       root.classList.remove('showtime')
       root.removeAttribute('style')
       stories.forEach((story,i)=>{
         story.inert=false
         story.id=stops[i].id
-        story.style.removeProperty('z-index')
         stops[i].remove()
       })
       scenes()
