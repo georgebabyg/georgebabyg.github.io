@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 565">
+<defs>
+<pattern id="print" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+<circle cx="3" cy="3" r="1.08" fill="#651e0e" opacity=".27"/>
+</pattern>
+</defs>
+<circle cx="311" cy="346" r="256" fill="#ed3921"/>
+<circle cx="311" cy="346" r="256" fill="url(#print)"/>
+<path fill="#191919" d="M109 71Q75 54 34 53Q30 59 34 62L110 77ZM119 52L66 13Q62 13 60 21L116 56ZM102 92L53 97 54 106 102 96Z"/>
+<path fill="#191919" d="M479 163L513 97 524 103 484 166ZM504 179L558 136 564 147 507 184ZM516 203L579 189 580 199 516 209Z"/>
+<path fill="#fcf7e9" d="M414 150L431 111 439 117 419 153ZM443 153L483 124 486 132 446 159Z"/>
+</svg>
