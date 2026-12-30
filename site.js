@@ -89,6 +89,8 @@
       return marker
     })
     root.classList.add('showtime')
+    const photos=stories.map(story=>story.querySelector('figure'))
+    let lastPosition=-1
     scene=-1
     // Read the sticky stage's real position. Every position maps to one frame,
     // even after a reverse flick, a browser history jump or a ScrollTrigger refresh.
@@ -98,11 +100,12 @@
       if(disposed)return
       if(needsMeasure){
         needsMeasure=false
+        lastPosition=-1
         const navHeight=bar.offsetHeight
         root.style.setProperty('--nav-height',navHeight+'px')
         const height=booth.offsetHeight
         const viewport=document.documentElement.clientHeight
-        distance=Math.round(Math.max(350,Math.min(860,viewport*.76)))
+        distance=Math.round(Math.max(290,Math.min(680,viewport*.58)))
         offset=Math.min(navHeight,viewport-height)
         root.style.setProperty('--stage-top',offset+'px')
         root.style.height=(height+distance*(stories.length-1))+'px'
@@ -112,10 +115,18 @@
         })
       }
       const position=Math.max(0,Math.min(stories.length-1,(offset-root.getBoundingClientRect().top)/distance))
-      const active=Math.round(position)
-      if(active===scene)return
-      stories.forEach((story,i)=>{story.inert=i!==active})
-      setScene(active)
+      if(position===lastPosition)return
+      lastPosition=position
+      // A short deadband prevents trackpad momentum from toggling two scenes at the boundary.
+      const active=Math.abs(position-scene)<.53?scene:Math.round(position)
+      if(active!==scene){
+        if(scene>=0)photos[scene].style.transform=''
+        stories.forEach((story,i)=>{story.inert=i!==active})
+        setScene(active)
+      }
+      // Follow native scroll in either direction, with only one photo on stage.
+      const drift=position-active
+      photos[active].style.transform='translate3d(0,'+(-drift*distance*.18)+'px,0) rotate('+(-drift*4)+'deg)'
     }
     function requestPaint(){
       if(!disposed && !frameId)frameId=requestAnimationFrame(paint)
@@ -148,6 +159,7 @@
       root.classList.remove('showtime')
       root.removeAttribute('style')
       stories.forEach((story,i)=>{
+        photos[i].style.removeProperty('transform')
         story.inert=false
         story.id=stops[i].id
         stops[i].remove()

@@ -140,7 +140,7 @@ h2{font-size:clamp(46px,6.6vw,118px);line-height:1.12;font-weight:900;letter-spa
 #map .land.chosen{filter:drop-shadow(0 6px 0 #8f281b)}
 #map #traveler{transition:transform .48s;pointer-events:none}
 #tour select{border-bottom:1px solid;border-radius:0}
-#tour ul{position:relative;overscroll-behavior:contain}
+#tour ul{position:relative}
 #tour aside{align-self:center;padding:0}
 #tour .chart{margin:20px 0}
 .archive{grid-template-columns:56% 35%;align-items:start}
@@ -243,7 +243,7 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 #traveler{transition:transform .6s cubic-bezier(.15,.75,.2,1);pointer-events:none}
 #tour aside{min-width:0;display:grid;grid-template-columns:100%;align-content:start}
 #tour h3{font-size:clamp(24px,2.5vw,42px);line-height:1.2;letter-spacing:-.025em;margin:0 0 8px}
-#list{height:clamp(205px,32svh,380px);margin:0;max-height:none;overscroll-behavior:contain;contain:layout paint;overflow-anchor:none;scrollbar-gutter:stable}
+#list{height:clamp(205px,32svh,380px);margin:0;max-height:none;contain:layout paint;overflow-anchor:none;scrollbar-gutter:stable}
 #list li{padding:12px 2px;gap:1em}
 #list li.current{color:var(--red);font-weight:850}
 #play{padding:12px;width:145px;height:52px;white-space:nowrap;background:var(--red)}
@@ -281,15 +281,15 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
   padding-block:clamp(26px,5svh,80px);pointer-events:none
 }
 .showtime article[inert]{visibility:hidden;user-select:none}
-.showtime article:not([inert]) figure{animation:photo-entry .32s ease-out both}
-@keyframes photo-entry{from{translate:0 14px;scale:.97;opacity:.65}to{translate:0 0;scale:1;opacity:1}}
+.showtime article:not([inert]) figure{animation:photo-entry .24s ease-out both}
+@keyframes photo-entry{from{opacity:.65}to{opacity:1}}
 .showtime article:nth-child(odd) figure{rotate:3deg}
 .showtime article:nth-child(even) figure{rotate:-3deg}
 .showtime article:not([inert])>div{animation:work-entry .27s ease-out both}
 @keyframes work-entry{from{transform:translateY(12px);opacity:.7}to{transform:translateY(0);opacity:1}}
 .showtime article:not([inert])>div{pointer-events:auto}
 .showtime article>div{position:relative;padding:1.4vw 1.8vw 1.4vw 2.2vw}
-.showtime figure{background:var(--paper);padding:clamp(6px,.7vw,12px);box-shadow:0 12px 23px #0003}
+.showtime figure{background:var(--paper);padding:clamp(6px,.7vw,12px);box-shadow:0 12px 23px #0003;will-change:transform}
 .showtime figcaption{margin:5px 0 0;padding:0 4px;font-size:clamp(12px,1.08vw,19px)}
 .showtime figure{width:min(94%,49svh)}
 .showtime p{margin:1em 0;line-height:1.8}
@@ -363,7 +363,7 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 #stop-close{position:absolute;top:0;right:0;width:32px;height:36px;font:24px/1 Arial}
 #tour .spread{align-items:center}
 #tour aside{align-self:center}
-#tour #list{overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+#tour #list{overflow-y:auto;scrollbar-gutter:stable}
 #tour time{font-variant-numeric:tabular-nums}
 #source a{text-decoration:underline;text-underline-offset:3px}
 @media (max-width:740px){
@@ -486,7 +486,7 @@ html{scroll-behavior:auto}*{transition:none!important;animation:none!important}
 #tour .stop-nav button:enabled:hover,#tour .stop-nav button:enabled:focus-visible{color:#b83319}
 #tour #stop-index,#tour #map-counter{font:800 15px/1.25 monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 #tour #progress{margin:5px 0;height:20px}
-#tour #list{position:relative;scrollbar-gutter:auto;overscroll-behavior:contain;list-style:none}
+#tour #list{position:relative;scrollbar-gutter:auto;list-style:none}
 #tour #list li{display:block;padding:0;border:0}
 #tour #list button{
   display:grid;grid-template-columns:max-content minmax(0,1fr) auto;align-items:center;
