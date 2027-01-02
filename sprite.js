@@ -106,5 +106,12 @@ actor.onclick=()=>{
   actor.querySelector('.say').hidden=false
   jumpTimer=setTimeout(()=>{actor.querySelector('.say').hidden=true;actor.classList.remove('jump')},1600)
 }
-// Run on every page load, including a reload with a section fragment.
-if(!reduced.matches)start()
+// A manual replay always remains available, including with reduced motion.
+if(!reduced.matches && !location.hash){
+  try{
+    if(!sessionStorage.getItem('intro-shown')){
+      sessionStorage.setItem('intro-shown','1')
+      start()
+    }
+  }catch{start()}
+}

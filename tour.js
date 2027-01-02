@@ -70,32 +70,47 @@ const stops = lectures.map(([date,name,county])=>{
   const region=county==='待確認'?Object.keys(areas).find(k=>areas[k].includes(name)):county
   return {date,name,region:region||'待確認'}
 })
-const positions = {
-  '連江縣（馬祖）':[58, 61, 56, 24], '金門縣':[54, 136, 52, 105],
-  '基隆市':[282, 86, 363, 45], '台北／雙北':[267, 89, 203, 46],
-  '新北市':[288, 107, 365, 89], '桃園市':[237, 102, 158, 78],
-  '新竹縣':[229, 131, 143, 113], '苗栗縣':[206, 148, 121, 149],
-  '台中市':[201, 182, 102, 184], '彰化縣':[162, 202, 79, 219],
-  '南投縣':[209, 219, 341, 238], '嘉義縣':[148, 255, 65, 256],
-  '嘉義市':[163, 255, 62, 290], '台南市':[146, 294, 59, 327],
-  '高雄市':[157, 333, 69, 365], '屏東縣':[185, 362, 93, 409],
-  '宜蘭縣':[274, 135, 361, 144], '花蓮縣':[253, 211, 356, 192],
-  '台東縣':[222, 312, 318, 326], '台東縣（蘭嶼）':[267, 404, 338, 433]
+const regions={
+  "Z": "連江縣（馬祖）",
+  "W": "金門縣",
+  "C": "基隆市",
+  "A": "台北／雙北",
+  "F": "新北市",
+  "H": "桃園市",
+  "J": "新竹縣",
+  "K": "苗栗縣",
+  "B": "台中市",
+  "N": "彰化縣",
+  "M": "南投縣",
+  "Q": "嘉義縣",
+  "I": "嘉義市",
+  "D": "台南市",
+  "E": "高雄市",
+  "T": "屏東縣",
+  "G": "宜蘭縣",
+  "U": "花蓮縣",
+  "V": "台東縣",
+  "L": "台東縣（蘭嶼）"
 }
 const label = name => name.replace('連江縣（馬祖）','馬祖').replace('台東縣（蘭嶼）','蘭嶼')
 const all='全部地區'
 let subset=stops,region=all,timer=null,index=0
 let route=stops
-$('year').innerHTML='<option value="">全部年份</option>'+[...new Set(stops.map(s=>s.date.slice(0,4)))].map(y=>'<option>'+y+'</option>').join('')
-$('traveler').innerHTML=sprite('pack').replace('class="sprite"','x="-22" y="-43" width="44" height="42"')
-const atlas=createAtlas({positions,label,choose,all})
 
+const years=[...new Set(stops.map(s=>s.date.slice(0,4)))].sort()
+const dateRange=years[0]+' – '+years[years.length-1]
+$('year').replaceChildren(new Option('全部年份',''),...years.map(y=>new Option(y,y)))
+$('years-summary').textContent=dateRange+' 年，共收錄 '+stops.length+' 場演講'
+const atlas=createAtlas({regions,label,choose,all,stepBy,visitLocal:row=>{
+  pause()
+  visit(route.indexOf(row))
+}})
 // The county controls, list and scrubber always share exactly one ordered selection.
 function options(){
   subset=stops.filter(row=>row.date.startsWith($('year').value))
-  $('total').textContent=($('year').value||'2015 – 2021')+'　共 '+subset.length+' 場'
-  const available=Object.keys(positions).filter(key=>subset.some(row=>row.region===key))
-  $('place').replaceChildren(...[all,...available].map(key=>new Option(label(key),key)))
+  $('total').textContent=($('year').value||dateRange)+'　共 '+subset.length+' 場'
+  const available=[...new Set(subset.map(row=>row.region))]
+  $('place').replaceChildren(...[all,...available].map(key=>new Option(key===regions.A?'台北市（雙北合列）':label(key),key)))
   atlas.pins(subset)
 }
 function renderList(){
@@ -112,13 +127,11 @@ function draw(){
   $('status').textContent='共 '+route.length+' 場'
   $('area-note').hidden=!region.includes('／')
   $('stop-index').textContent=count
-  $('map-counter').textContent=count
   $('progress').value=index
   $('progress').setAttribute('aria-valuetext',current.date+' '+current.name+'，第 '+(index+1)+' 場，共 '+route.length+' 場')
-  $('stop-links').hidden=route.length===1
   $('play').disabled=route.length===1
-  for(const id of ['map-prev','stop-prev'])$(id).disabled=index===0
-  for(const id of ['map-next','stop-next'])$(id).disabled=index===route.length-1
+  for(const id of ['stop-prev'])$(id).disabled=index===0
+  for(const id of ['stop-next'])$(id).disabled=index===route.length-1
   const list=$('list')
   const selected=started?list.children[index]:null
   for(const row of list.children){
@@ -146,7 +159,7 @@ let started=false
 function choose(name){
   if(name!==all&&!subset.some(s=>s.region===name))return
   pause()
-  if(region===name&&name!==all)return
+  if(region===name&&name!==all){draw();return}
   region=name
   started=name!==all
   route=started?subset.filter(s=>s.region===region):subset
@@ -173,21 +186,11 @@ $('list').onclick=e=>{
   pause()
   visit(Number(button.dataset.stop))
 }
-for(const id of ['map-prev','stop-prev'])$(id).onclick=()=>stepBy(-1)
-for(const id of ['map-next','stop-next'])$(id).onclick=()=>stepBy(1)
+for(const id of ['stop-prev'])$(id).onclick=()=>stepBy(-1)
+for(const id of ['stop-next'])$(id).onclick=()=>stepBy(1)
 $('year').onchange=()=>{options();choose(all)}
 $('place').onchange=e=>choose(e.target.value)
 $('progress').oninput=e=>{pause();visit(+e.target.value)}
-$('map').onclick=e=>{
-  const node=e.target.closest('[data-region]')
-  if(node)choose(node.dataset.region)
-}
-$('map').onkeydown=e=>{
-  if(e.target.dataset.region&&(e.key==='Enter'||e.key===' ')){
-    e.preventDefault()
-    choose(e.target.dataset.region)
-  }
-}
 $('play').onclick=()=>{
   if(timer){pause();return}
   if(route.length===1)return
@@ -201,7 +204,7 @@ $('play').onclick=()=>{
 }
 if('IntersectionObserver' in window){
   const observer=new IntersectionObserver(entries=>{
-    if(!entries[0].isIntersecting)pause()
+    if(!entries[0].isIntersecting){pause();atlas.dismiss()}
   })
   observer.observe($('tour'))
 }

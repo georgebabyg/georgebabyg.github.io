@@ -1,118 +1,182 @@
-// The county meshes and the accessible SVG fallback share the exact same rings.
-function createAtlas({positions,label,choose,all}){
-  const map=$('map')
-  const traveler=$('traveler')
-  const geometry=Object.entries(countyRings).map(([name,rings])=>({
-    name,rings:rings.map(r=>r.map(n=>[n%420,Math.floor(n/420)]))
-  }))
-  const keys=Object.keys(positions)
-  const metro=keys.find(k=>k.includes('／'))
-  const islet=keys.find(k=>k.startsWith('台東縣（'))
-  const offshore=keys.find(k=>k.startsWith('連江縣'))
-  const countyFor=key=>key===metro?'台北市':key===islet?'台東縣':key===offshore?'連江縣':key
-  const topologyPath=rings=>rings.map(r=>'M'+r.map(p=>p.join(' ')).join('L')+'Z').join('')
-  const paths=geometry.map(({name,rings})=>{
-    const holes=name==='新北市'?countyRings['台北市']:name==='嘉義縣'?countyRings['嘉義市']:[]
-    const holePaths=holes.map(r=>r.map(n=>[n%420,Math.floor(n/420)]))
-    return '<path class="land" fill-rule="evenodd" data-county="'+name+'" d="'+topologyPath([...rings,...holePaths])+'"/>'
-  })
-  $('land').innerHTML=paths.join('')
-  $('hatching').innerHTML=paths.join('').replaceAll('class="land"','fill="url(#hatch)"').replace(/data-county="[^"]*"/g,'')
-  $('source').innerHTML='縣市界線取自 <a href="https://github.com/dkaoster/taiwan-atlas">taiwan-atlas／內政部</a>，金門、馬祖為放大示意。'
-  const card=$('stop-note')
-  let anchor=null,selected=all,currentStop=null,locations=new Set()
-  let lastX=0,lastY=0
-  function pick(county){
-    const name=county==='連江縣'?offshore:county==='台北市'?metro:county
-    if(locations.has(name))choose(name)
-    else if(name==='新北市'&&locations.has(metro))choose(metro)
-    else if(name==='台東縣'&&locations.has(islet))choose(islet)
+// Screen-space lettering stays upright even as the county meshes turn.
+function createAtlas({regions,label,choose,all,visitLocal}){
+  const stage=$('map'), note=$('stop-note'), walker=$('traveler')
+  const mobile=matchMedia('(max-width:740px)')
+  const layout={
+    Z:[17,6.5],W:[50,6.5],X:[83,6.5],
+    H:[0,19],J:[0,27],K:[0,35],B:[0,43],N:[0,51],Q:[0,59],I:[0,67],
+    D:[0,75],E:[0,83],T:[0,91],
+    C:[100,18],A:[100,26],F:[100,34],G:[100,42],U:[100,53],M:[100,62],
+    V:[100,76],L:[100,90]
   }
-  function moveTo(key,from){
-    if(!positions[key])return
-    const [x,y]=positions[key]
-    const journey={t:0}
-    const east=x>=lastX
-    const a=lastX,b=lastY
-    const distance=Math.hypot(x-a,y-b)
-    if(anchor&&window.gsap)gsap.killTweensOf(anchor)
-    anchor=journey
-    traveler.style.visibility='visible'
-    const instant=!from||reduced.matches||!window.gsap||distance<1
-    if(instant){
-      const u=x,v=y
-      lastX=u;lastY=v
-      traveler.setAttribute('transform','translate('+u+' '+v+')')
-      anchor=null
-      return
-    }
-    let frame=-1
-    gsap.to(journey,{t:1,duration:.78,ease:'power2.inOut',onUpdate(){
-      const t=journey.t
-      const u=x,v=y
-      lastX=a+(u-a)*t
-      lastY=b+(v-b)*t-Math.sin(Math.PI*t)*Math.min(62,distance*.38)
-      traveler.setAttribute('transform','translate('+lastX+' '+lastY+')')
-      const next=Math.floor(t*12)
-      if(next!==frame){
-        frame=next
-        traveler.innerHTML=walking(frame,east?1:-1).replace('class="sprite"','x="-22" y="-45" width="44" height="45"')
-      }
-    },onComplete(){
-      anchor=null
-      traveler.innerHTML=sprite(5).replace('class="sprite"','x="-22" y="-45" width="44" height="45"')
-    }})
+  const buttons={},lines={},insets='ZWX',ns='http://www.w3.org/2000/svg'
+  const names={A:'台北市',Z:'馬祖',W:'金門',X:'澎湖',L:'蘭嶼'}
+  const close=$('stop-close')
+  let model=null,selected='',current=null,counts={},rows=[],points={},cardRows=[]
+  const nameOf=id=>names[id]||label(regions[id])
+  const code=region=>Object.keys(regions).find(k=>regions[k]===region)
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+  function dismiss(){
+    note.hidden=true
+    if(note.contains(document.activeElement))buttons[selected]?.focus({preventScroll:true})
   }
-  function pins(rows){
-    locations=new Set(rows.map(s=>s.region))
-    $('pins').innerHTML=keys.filter(k=>locations.has(k)).map(k=>{
-      const [x,y,tx,ty]=positions[k]
-      const count=rows.filter(s=>s.region===k).length
-      const caption=k===metro?'雙北':label(k).replace(/[市縣]$/,'')
-      const end=tx+(x>tx?34:-34)
-      return '<g class="pin" tabindex="0" role="button" data-region="'+k+'" aria-controls="list" aria-label="'+label(k)+' '+count+' 場">'+
-        '<path d="M'+x+' '+y+' L'+end+' '+ty+'"/><circle cx="'+x+'" cy="'+y+'" r="4.5"/>'+
-        '<rect x="'+(tx-43)+'" y="'+(ty-16)+'" width="86" height="32" rx="3" fill-opacity="0"/>'+
-        '<text x="'+tx+'" y="'+(ty+5)+'" text-anchor="middle">'+caption+' '+count+'</text></g>'
-    }).join('')
-  }
-  function sync(){
-    const active=new Set(Array.from(locations,countyFor))
-    const county=countyFor(selected)
-    for(const el of $('land').children){
-      const name=el.dataset.county
-      el.classList.toggle('active',active.has(name))
-      el.classList.toggle('chosen',name===county)
-    }
-    for(const pin of $('pins').children){
-      const on=pin.dataset.region===selected
-      pin.classList.toggle('chosen',on)
-      pin.setAttribute('aria-pressed',String(on))
+  function pick(id){
+    if(id==='O')return empty(id,'新竹市')
+    if(id==='P')return empty(id,'雲林縣')
+    if(!regions[id])return
+    if(!counts[id])return empty(id,nameOf(id))
+    choose(regions[id])
+    if(mobile.matches){
+      const bottom=stage.getBoundingClientRect().bottom
+      const available=window.innerHeight-note.offsetHeight-10
+      if(bottom>available)window.scrollBy({top:bottom-available,behavior:reduced.matches?'instant':'smooth'})
     }
   }
-  function show(key,current,rows){
-    const from=selected===all?null:selected
-    selected=key
-    sync()
-    card.hidden=key===all||!positions[key]
-    if(card.hidden){
-      if(anchor&&window.gsap)gsap.killTweensOf(anchor)
-      anchor=null
-      traveler.style.visibility='hidden'
-      currentStop=null
-      return
-    }
-    const [x,y]=positions[key]
-    const tx=x<=225?x+100:x-100
-    card.style.left=Math.max(99,Math.min(341,tx))/440*100+'%'
-    card.style.top=Math.max(89,Math.min(398,y<175?y+103:y-98))/500*100+'%'
-    $('stop-area').textContent=label(key)+'　'+current.date
-    $('stop-event').textContent=current.name
-    if(key!==from||current!==currentStop)moveTo(key,from)
-    currentStop=current
+  function empty(id,name){
+    choose(all)
+    selected=id
+    updateButtons()
+    $('stop-area').textContent=name+' · 0 場'
+    $('stop-event').textContent='這段期間尚無演講紀錄。'
+    $('stop-links').hidden=$('metro-explain').hidden=$('nearby').hidden=true
+    note.hidden=false
+    model?.update(counts,id)
+    updateLayout()
   }
-  $('land').onclick=e=>{if(e.target.dataset.county)pick(e.target.dataset.county)}
-  $('stop-close').onclick=()=>choose(all)
-  $('tour').addEventListener('keydown',e=>{if(e.key==='Escape')choose(all)})
-  return {pins,show}
+  for(const [id,[x,y]] of Object.entries(layout)){
+    const btn=document.createElement('button')
+    btn.className='county-label '+(insets.includes(id)?'isle':x===0?'west':'east')
+    btn.type='button'
+    btn.dataset.county=id
+    btn.style.top=y+'%'
+    if(insets.includes(id))btn.style.left=x+'%'
+    btn.setAttribute('aria-controls','stop-note')
+    btn.onclick=()=>pick(id)
+    btn.onpointerenter=e=>{if(e.pointerType==='mouse')model?.highlight(id)}
+    btn.onpointerleave=()=>model?.highlight('')
+    buttons[id]=btn
+    $('pins').append(btn)
+    if(insets.includes(id))continue
+    const g=document.createElementNS(ns,'g')
+    g.innerHTML='<path/><circle r="3.1"/>'
+    $('leaders').append(g)
+    lines[id]=g
+  }
+  const travelerSprite=()=>sprite('pack')
+  walker.innerHTML=travelerSprite()
+  
+  function updateLayout(projection=points){
+    points=projection
+    if(!points.A)return
+    const w=stage.clientWidth,h=stage.clientHeight
+    for(const [id,g] of Object.entries(lines)){
+      const [cx,cy]=points[id],west=layout[id][0]===0
+      const x=west?buttons[id].offsetLeft+buttons[id].offsetWidth+3:buttons[id].offsetLeft-3
+      const y=layout[id][1]*h/100
+      const path='M'+x+' '+y+'H'+(x+(cx-x)*.38)+'L'+cx+' '+cy
+      g.firstElementChild.setAttribute('d',path)
+      g.lastElementChild.setAttribute('cx',cx)
+      g.lastElementChild.setAttribute('cy',cy)
+    }
+    if(!points[selected])return
+    const [x,y]=points[selected]
+    walker.style.left=x+'px';walker.style.top=y+'px'
+    if(note.hidden||mobile.matches)return
+    const nw=note.offsetWidth,nh=note.offsetHeight
+    const right=x<w*.498
+    const left=clamp(right?x+22:x-22-nw,6,w-nw-6)
+    const top=clamp(y-nh*.54,8,h-nh-8)
+    note.style.left=left+'px'
+    note.style.top=top+'px'
+    note.style.setProperty('--tip-y',clamp(y-top,21,nh-20)+'px')
+    note.classList.toggle('on-right',right)
+  }
+  function pins(subset){
+    rows=subset
+    counts={}
+    for(const row of rows){
+      const id=code(row.region)
+      counts[id]=(counts[id]||0)+1
+    }
+    for(const [id,btn] of Object.entries(buttons)){
+      const n=counts[id]||0
+      btn.innerHTML='<span>'+nameOf(id)+'</span>'+(n?'<b>'+n+'</b>':'')
+      btn.setAttribute('aria-label',nameOf(id)+' '+n+' 場'+(id==='A'?'（雙北合列）':''))
+      btn.title=btn.getAttribute('aria-label')
+      btn.classList.toggle('visited',n>0)
+    }
+    updateLayout()
+  }
+  function updateButtons(){
+    for(const [id,btn] of Object.entries(buttons)){
+      btn.setAttribute('aria-pressed',String(selected===id))
+      if(lines[id])lines[id].classList.toggle('current',selected===id)
+    }
+  }
+  function show(key,row,subset,isPlaying){
+    const id=key===all?'':code(key)
+    const previous=selected
+    selected=id
+    current=row
+    updateButtons()
+    model?.update(counts,id)
+    note.hidden=!id
+    walker.hidden=!id
+    if(!id){window.gsap?.killTweensOf(walker);return}
+    cardRows=rows.filter(r=>r.region===key)
+    const local=cardRows.indexOf(row)
+    $('stop-area').textContent=nameOf(id)+' · '+cardRows.length+' 場'
+    $('stop-event').textContent=row.date+'　'+row.name
+    $('metro-explain').hidden=id!=='A'
+    $('nearby').hidden=cardRows.length<2
+    $('nearby').replaceChildren(...cardRows.map((s,i)=>{
+      const li=document.createElement('li'),b=document.createElement('button')
+      b.textContent=s.date+'　'+s.name
+      if(i===local)b.setAttribute('aria-current','step')
+      b.onclick=()=>visitLocal(s)
+      li.append(b)
+      return li
+    }))
+    $('stop-links').hidden=cardRows.length<=1
+    $('map-counter').textContent=(local+1)+' / '+cardRows.length
+    $('map-prev').disabled=local<=0
+    $('map-next').disabled=local===cardRows.length-1
+    const box=$('nearby'),item=box.children[local]
+    if(item)box.scrollTop=item.offsetTop
+    walker.classList.toggle('walking',!!previous&&id!==previous&&!reduced.matches)
+    updateLayout()
+    if(!reduced.matches&&previous!==id&&previous&&window.gsap){
+      const before=points[previous],after=points[id]
+      if(before&&after)gsap.fromTo(walker,{x:before[0]-after[0],y:before[1]-after[1]},{x:0,y:0,duration:.48,ease:'power2.inOut',overwrite:true})
+    }
+  }
+  $('map-next').onclick=()=>visitLocal(cardRows[cardRows.indexOf(current)+1])
+  $('map-prev').onclick=()=>visitLocal(cardRows[cardRows.indexOf(current)-1])
+  close.onclick=()=>{const previous=selected;choose(all);buttons[previous]?.focus({preventScroll:true})}
+  $('reset-map').onclick=()=>{choose(all);model?.reset()}
+  $('tour').addEventListener('keydown',e=>{if(e.key==='Escape'&&!note.hidden)close.click()})
+  mobile.addEventListener('change',()=>updateLayout())
+  new ResizeObserver(()=>updateLayout()).observe(note)
+  new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting&&mobile.matches)dismiss()
+  }).observe(stage)
+  async function init(){
+    try{
+      const [{createRelief},{counties}]=await Promise.all([
+        import('../vendor/tour-3d.js?v=countyd'),import('../assets/counties.js?v=countyd')
+      ])
+      model=createRelief({host:$('relief'),counties,onPick:pick,onProject:updateLayout,reduced})
+      model.update(counts,selected)
+    }catch(error){
+      console.warn('Atlas unavailable',error)
+      $('relief').textContent='地圖暫時無法載入，仍可點選地名或清單查詢。'
+    }
+  }
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting){observer.disconnect();init()}
+    })
+    observer.observe(stage)
+  }else init()
+  return {pins,show,dismiss}
 }

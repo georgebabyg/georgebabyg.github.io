@@ -47,6 +47,7 @@
       el.style.minWidth=String(targets[i]).length+'ch'
       el.textContent='0'
     })
+    return ()=>numbers.forEach((el,i)=>{el.textContent=targets[i]})
   }
 
   function filmWalk(){
@@ -173,8 +174,8 @@
     scene=i
     const {word,pose}=stories[i].dataset
     const heading=$('bigType')
-    heading.textContent=word
-    heading.style.fontSize=(word==='SPEECH'?24:34)+'vw'
+    heading.textContent=word 
+    heading.dataset.word=word
     $('sidekick').innerHTML=sprite(pose)
     links.forEach((link,j)=>{
       if(j===i)link.setAttribute('aria-current','location')
@@ -203,22 +204,23 @@
   })
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)',()=>{
     // Keep the cue in sync with the scroll position even when the poster is catching up.
-    gsap.to('.hero .scroll',{autoAlpha:0,ease:'none',scrollTrigger:{
+    gsap.to('.hero .scroll, .hero .quick-line',{autoAlpha:0,ease:'none',scrollTrigger:{
       trigger:'.hero',start:'top top',end:'+=64',scrub:true
     }})
     gsap.timeline({scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:.3}})
       .to('.poster',{yPercent:-14,rotation:-4,ease:'none'},0)
       .to('.portrait',{yPercent:4,ease:'none'},0)
-      .to('.marks',{rotation:7,scale:1.1,ease:'none'},0)
+      .to('.marks',{rotation:4,scale:1.023,ease:'none'},0)
     filmWalk()
     gsap.fromTo('.reel',{xPercent:0},{xPercent:()=>100*(1-document.querySelector(".film").clientWidth/document.querySelector(".reel").clientWidth)*-1,ease:'none',scrollTrigger:{
       trigger:'.film',start:'top bottom',end:'bottom top',scrub:.45,invalidateOnRefresh:true}})
     gsap.fromTo('.profile figure',{rotation:-9,yPercent:6},{rotation:2,yPercent:-4,ease:'none',
       scrollTrigger:{trigger:'#about',start:'top 95%',end:'bottom 25%',scrub:.4}})
-    countUp()
+    const restoreStats=countUp()
 
     gsap.from('#contact .suit',{yPercent:24,rotation:10,scrollTrigger:{trigger:'#contact',start:'top 98%',end:'bottom bottom',scrub:.4}})
-    return workSequence()
+    const resetWork=workSequence()
+    return ()=>{restoreStats?.();resetWork()}
   })
   document.querySelectorAll('details').forEach(el=>el.addEventListener('toggle',()=>ScrollTrigger.refresh()))
   window.addEventListener('load',()=>ScrollTrigger.refresh(),{once:true})

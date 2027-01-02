@@ -1,8 +1,13 @@
 County outlines: taiwan-atlas, taiwan-atlas contributors, https://github.com/dkaoster/taiwan-atlas
 https://cdn.jsdelivr.net/npm/taiwan-atlas/counties-10t.json
 Source: Ministry of the Interior, Taiwan (https://data.gov.tw/dataset/7442)
-The local display model simplifies shared arcs. Kinmen and Matsu are enlarged insets.
+TopoJSON → GeoJSON using topojson-client, simplified with topojson-simplify at shared arcs.
+Kinmen, Matsu and Penghu are enlarged insets. Lanyu is a separate stop in Taitung.
 MIT license. See https://github.com/dkaoster/taiwan-atlas/blob/master/LICENSE
+
+MIT License
+
+Copyright (c) 2020 Daniel Kao
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
