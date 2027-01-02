@@ -163,7 +163,7 @@ function createAtlas({regions,label,choose,all,visitLocal}){
   async function init(){
     try{
       const [{createRelief},{counties}]=await Promise.all([
-        import('../vendor/tour-3d.js?v=countyd'),import('../assets/counties.js?v=countyd')
+        import('../vendor/tour-3d.js?v=shadow1'),import('../assets/counties.js?v=countyd')
       ])
       model=createRelief({host:$('relief'),counties,onPick:pick,onProject:updateLayout,reduced})
       model.update(counts,selected)
